@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="A safe, kid-friendly place for young football card fans to swap their trading cards.">
+  <title>SwapStars FC</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <!-- Designer background layers -->
+  <div class="bg" aria-hidden="true">
+    <div class="bg-aurora a1"></div>
+    <div class="bg-aurora a2"></div>
+    <div class="bg-aurora a3"></div>
+    <div class="bg-pitch"></div>
+    <div class="bg-lights"></div>
+    <div class="bg-stars"></div>
+  </div>
+
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="SwapStars FC home">
+      <span class="brand-ball" aria-hidden="true">⚽</span>
+      <span class="brand-text">Swap<b>Stars</b> FC</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#home" data-nav="home">🏠 <span>Home</span></a>
+      <a href="#market" data-nav="market">🃏 <span>Trade Market</span></a>
+      <a href="#add" data-nav="add">➕ <span>Add Card</span></a>
+      <a href="#messages" data-nav="messages">💬 <span>Messages</span><i class="badge" id="unreadBadge" hidden>0</i></a>
+      <a href="#safety" data-nav="safety">🛡️ <span>Safety</span></a>
+    </nav>
+    <button class="me-chip" id="meChip" type="button" title="Your trader profile">
+      <span id="meAvatar">⚽</span><span id="meName">Guest</span>
+    </button>
+  </header>
+
+  <div class="mode-banner" id="modeBanner" hidden></div>
+
+  <main id="main" tabindex="-1">
+
+    <!-- ============ HOME ============ -->
+    <section class="page" data-page="home">
+      <div class="hero">
+        <div class="hero-text">
+          <p class="kicker">For young football card collectors · ages 9–15</p>
+          <h1>Swap your cards.<br><span class="glow">Complete your binder.</span></h1>
+          <p class="lead">Upload the football trading cards you've got spare, find the ones you need, and chat safely with other collectors to agree a swap.</p>
+          <div class="hero-cta">
+            <a class="btn btn-gold" href="#add">➕ Add a card to swap</a>
+            <a class="btn btn-ghost" href="#market">🔍 Browse the market</a>
+          </div>
+          <ul class="stats" aria-label="Site stats">
+            <li><b id="statCards">0</b><span>cards up for swap</span></li>
+            <li><b id="statSwaps">0</b><span>swaps done</span></li>
+            <li><b id="statVisits">–</b><span>visits</span></li>
+          </ul>
+        </div>
+        <div class="hero-fan" id="heroFan" aria-hidden="true"></div>
+      </div>
+
+      <h2 class="section-title">⭐ Special Card Gallery</h2>
+      <p class="section-sub">The rarest cards in the game. Tag your card as one of these and it gets its own special frame in the market!</p>
+      <div class="gallery" id="specialGallery"></div>
+
+      <h2 class="section-title">🔁 How swapping works</h2>
+      <ol class="steps">
+        <li><span class="step-n">1</span><h3>Upload</h3><p>Snap a photo of just your card (not you!) and say what you want for it.</p></li>
+        <li><span class="step-n">2</span><h3>Chat</h3><p>Message a trader with our quick buttons or a short friendly note.</p></li>
+        <li><span class="step-n">3</span><h3>Swap with a grown-up</h3><p>Agree the deal here, then ask a parent to help you swap safely.</p></li>
+      </ol>
+
+      <h2 class="section-title">🆕 Fresh in the market</h2>
+      <div class="grid" id="recentGrid"></div>
+    </section>
+
+    <!-- ============ MARKET ============ -->
+    <section class="page" data-page="market" hidden>
+      <h1 class="page-title">🃏 Trade Market</h1>
+      <div class="filters panel">
+        <label class="field grow">
+          <span>Search player, club or wants</span>
+          <input id="fSearch" type="search" maxlength="40" placeholder="e.g. striker, City, Hall of Fame…" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Card type</span>
+          <select id="fTier"><option value="all">All types</option></select>
+        </label>
+        <div class="chips" role="group" aria-label="Quick filters">
+          <button type="button" class="chip" data-filter="special">✨ Specials only</button>
+          <button type="button" class="chip" data-filter="mine">🙋 My cards</button>
+        </div>
+      </div>
+      <div class="grid" id="marketGrid"></div>
+      <p class="empty" id="marketEmpty" hidden>No cards match yet. Be the first — <a href="#add">add one!</a></p>
+    </section>
+
+    <!-- ============ ADD CARD ============ -->
+    <section class="page" data-page="add" hidden>
+      <h1 class="page-title">➕ Add a Card to Swap</h1>
+      <div class="add-layout">
+        <form class="panel add-form" id="addForm" novalidate>
+          <label class="field">
+            <span>Player name *</span>
+            <input name="player" required maxlength="30" autocomplete="off" placeholder="Name on the card">
+          </label>
+          <label class="field">
+            <span>Club / country *</span>
+            <input name="club" required maxlength="30" autocomplete="off" placeholder="e.g. a club or national team">
+          </label>
+          <div class="row">
+            <label class="field grow">
+              <span>Card type *</span>
+              <select name="type" id="addTier"></select>
+            </label>
+            <label class="field">
+              <span>Card no.</span>
+              <input name="number" maxlength="6" autocomplete="off" placeholder="#">
+            </label>
+          </div>
+          <fieldset class="field">
+            <legend>Condition</legend>
+            <div class="seg">
+              <label><input type="radio" name="condition" value="Mint" checked> 💎 Mint</label>
+              <label><input type="radio" name="condition" value="Good"> 👍 Good</label>
+              <label><input type="radio" name="condition" value="Okay"> 👌 Okay</label>
+            </div>
+          </fieldset>
+          <label class="field">
+            <span>What do you want in return?</span>
+            <input name="wants" maxlength="80" autocomplete="off" placeholder="e.g. any Black Edge, or 2 Limited Editions">
+          </label>
+          <label class="field">
+            <span>Photo of the card (optional)</span>
+            <input name="photo" id="photoInput" type="file" accept="image/jpeg,image/png,image/webp">
+          </label>
+          <p class="hint">📸 <b>Only the card</b> in the photo — no faces, hands with rings, school uniforms, windows or anything that shows where you live. We shrink the photo and remove hidden location data automatically.</p>
+          <p class="form-error" id="addError" role="alert"></p>
+          <button class="btn btn-gold" type="submit" id="addSubmit">🚀 Put it in the market</button>
+        </form>
+        <div class="preview-col">
+          <p class="preview-label">Live preview</p>
+          <div id="addPreview"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MESSAGES ============ -->
+    <section class="page" data-page="messages" hidden>
+      <h1 class="page-title">💬 Messages</h1>
+      <div class="chat-layout panel">
+        <aside class="conv-list" id="convList" aria-label="Your chats"></aside>
+        <div class="chat" id="chatPane">
+          <div class="chat-empty" id="chatEmpty">
+            <p>👈 Pick a chat, or find a card in the <a href="#market">Trade Market</a> and press <b>Ask to swap</b>.</p>
+          </div>
+          <div class="chat-live" id="chatLive" hidden>
+            <div class="chat-head">
+              <div class="chat-who"><span id="chatAvatar"></span><div><b id="chatName"></b><small id="chatAbout"></small></div></div>
+              <div class="chat-tools">
+                <button type="button" class="btn btn-small" id="blockBtn">🚫 Block</button>
+                <button type="button" class="btn btn-small btn-red" id="reportChatBtn">🚩 Report</button>
+              </div>
+            </div>
+            <p class="chat-safety">🛡️ Never share your real name, school, address, phone number or other apps. Swaps only — no money. If anything feels weird, tell a grown-up and press Report.</p>
+            <div class="msgs" id="msgList" aria-live="polite"></div>
+            <div class="quick" id="quickChips" aria-label="Quick messages"></div>
+            <form class="composer" id="composer">
+              <input id="msgInput" maxlength="200" autocomplete="off" placeholder="Type a friendly message…" aria-label="Message">
+              <button class="btn btn-gold" type="submit">Send ➤</button>
+            </form>
+            <p class="form-error" id="msgError" role="alert"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SAFETY ============ -->
+    <section class="page" data-page="safety" hidden>
+      <h1 class="page-title">🛡️ Golden Rules</h1>
+      <div class="rules">
+        <div class="rule"><span>🙈</span><h3>Stay secret</h3><p>Use your SwapStars nickname only. Never share your real name, age, school, address, phone number or passwords.</p></div>
+        <div class="rule"><span>📱</span><h3>Chat here only</h3><p>Don't move to WhatsApp, Instagram, Snapchat, games or any other app — even if someone asks nicely.</p></div>
+        <div class="rule"><span>💸</span><h3>Swaps, not money</h3><p>Cards for cards only. Never buy, sell, or send money or gift codes.</p></div>
+        <div class="rule"><span>👨‍👩‍👧</span><h3>Grown-up swaps</h3><p>Never meet anyone on your own. A parent or guardian must arrange and be there for any real-life swap.</p></div>
+        <div class="rule"><span>😊</span><h3>Be kind</h3><p>No rude words, teasing or pressure. A "no thanks" is a fine answer.</p></div>
+        <div class="rule"><span>🚩</span><h3>Report &amp; tell</h3><p>If anything makes you feel uncomfortable, press <b>Report</b>, <b>Block</b> and tell a grown-up you trust straight away.</p></div>
+      </div>
+      <div class="panel callout">
+        <h2>🛠️ What SwapStars does to keep you safe</h2>
+        <ul class="ticks">
+          <li>Nicknames are made from a word list — you can't type a real name.</li>
+          <li>Messages with phone numbers, emails, links, addresses, other apps, money words or rude words are blocked before they're sent.</li>
+          <li>Card photos are shrunk and re-saved, which removes hidden GPS/location data.</li>
+          <li>You can't send photos in chat, and only the two traders can read a chat.</li>
+          <li>Slow-down timers stop spam; Block hides a trader everywhere for you.</li>
+          <li>Reports go to the site owner, who can remove cards and messages.</li>
+        </ul>
+      </div>
+      <div class="panel callout">
+        <h2>👋 For parents &amp; guardians</h2>
+        <p>SwapStars is a small, fan-made hobby site. No email, phone number or real name is collected — each child gets an anonymous ID stored in their browser, a word-list nickname and an emoji avatar. Automatic filters reduce, but cannot fully prevent, misuse. Please talk with your child about the Golden Rules, check in on their chats, and handle any physical card swaps yourself (for example at a club, school card-swap event or a public place you choose).</p>
+        <p>Read the full <a href="#about">disclaimer &amp; privacy note</a>.</p>
+      </div>
+    </section>
+
+    <!-- ============ ABOUT / DISCLAIMER ============ -->
+    <section class="page" data-page="about" hidden>
+      <h1 class="page-title">📜 Disclaimer &amp; Privacy</h1>
+      <div class="panel prose">
+        <h2>Fan-made, not official</h2>
+        <p>SwapStars FC is an independent, non-commercial fan site. It is <b>not affiliated with, endorsed by or connected to</b> Topps, Match Attax, any football league, club or player. All trademarks, card names (such as Hall of Fame, Infinite, Black Edge and 100 Club), logos and player names belong to their respective owners and are used only to describe the cards collectors own. The card frames on this site are our own designs and are not copies of official cards.</p>
+
+        <h2>Who it's for</h2>
+        <p>The site is designed for collectors aged roughly 9 to 15, <b>with a parent or guardian's knowledge and permission</b>. Children should use it with grown-up supervision.</p>
+
+        <h2>Swaps are your responsibility</h2>
+        <p>SwapStars only helps collectors find each other and agree a swap. We do not check cards, run swaps, hold cards or guarantee that anyone keeps their side of a deal. We are not responsible for lost, damaged or unfair swaps. <b>No buying or selling is allowed.</b> Any in-person swap must be arranged and supervised by parents or guardians in a public place.</p>
+
+        <h2>What we store</h2>
+        <ul>
+          <li>An anonymous random ID for your browser (no email, phone or password).</li>
+          <li>Your word-list nickname and emoji avatar.</li>
+          <li>The cards you list (including the shrunk card photo) and your chat messages.</li>
+          <li>Reports you send, and a simple total visit counter (no tracking of who visited).</li>
+        </ul>
+        <p>We don't use ads, analytics trackers or cookies for tracking. In demo mode everything stays only in this browser. In live mode, data is stored with Google Firebase.</p>
+
+        <h2>Deleting your stuff</h2>
+        <p>You can remove your own cards any time from <a href="#market">My cards</a>. To have chats removed, a parent or guardian can contact <span id="contactLine"></span>. Clearing your browser data also clears your profile on this device.</p>
+
+        <h2>Moderation</h2>
+        <p>Automatic filters and reports help keep things friendly, but no filter is perfect. The site owner may remove any card, chat or trader at any time, without notice. If you ever see something that worries you, tell a trusted adult. In an emergency, contact your local police or child helpline (in India, dial <b>1098</b>; in the UK, Childline <b>0800 1111</b>).</p>
+
+        <p class="small">Last updated: December 2026.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="counter" title="Total visits">
+      <span>👀 Visitors</span>
+      <span class="odometer" id="odometer" aria-live="polite">------</span>
+    </div>
+    <p class="disclaimer"><b>Disclaimer:</b> SwapStars FC is a free, fan-made site for kids to swap football trading cards. Not affiliated with or endorsed by Topps or Match Attax; all trademarks belong to their owners. Swaps only — no buying or selling. Kids should use it with a parent's permission and never share personal details. <a href="#about">Read more</a> · <a href="#safety">Golden Rules</a></p>
+  </footer>
+
+  <!-- Welcome / join gate -->
+  <dialog class="dlg" id="gate" aria-labelledby="gateTitle">
+    <form method="dialog" id="gateForm">
+      <div class="gate-step" data-step="1">
+        <h2 id="gateTitle">👋 Welcome to SwapStars FC!</h2>
+        <p>Before you start swapping, please check these:</p>
+        <label class="check"><input type="checkbox" name="age" required> I am between 9 and 15 years old</label>
+        <label class="check"><input type="checkbox" name="parent" required> A parent or guardian knows I'm using SwapStars</label>
+        <label class="check"><input type="checkbox" name="rules" required> I'll follow the <a href="#safety" target="_blank" rel="noopener">Golden Rules</a>: no personal info, no money, be kind</label>
+        <p class="form-error" id="gateErr1" role="alert"></p>
+        <div class="dlg-actions"><button class="btn btn-gold" type="button" id="gateNext1">Next ➜</button></div>
+      </div>
+      <div class="gate-step" data-step="2" hidden>
+        <h2>🧑‍🤝‍🧑 Grown-up check</h2>
+        <p>Please ask your parent or guardian to answer this:</p>
+        <label class="field"><span id="gateQ"></span><input id="gateA" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+        <p class="form-error" id="gateErr2" role="alert"></p>
+        <div class="dlg-actions"><button class="btn btn-gold" type="button" id="gateNext2">Next ➜</button></div>
+      </div>
+      <div class="gate-step" data-step="3" hidden>
+        <h2>🎽 Pick your trader name</h2>
+        <p>Your name is made from fun words so nobody learns your real name.</p>
+        <div class="nick-box"><span class="nick-avatar" id="nickAvatar">⚽</span><b id="nickText"></b><button class="btn btn-small" type="button" id="nickShuffle">🎲 Shuffle</button></div>
+        <p class="mini-label">Pick a badge:</p>
+        <div class="avatars" id="avatarPick" role="radiogroup" aria-label="Avatar"></div>
+        <div class="dlg-actions"><button class="btn btn-gold" type="button" id="gateDone">Let's swap! ⚽</button></div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Report dialog -->
+  <dialog class="dlg" id="reportDlg" aria-labelledby="reportTitle">
+    <form method="dialog" id="reportForm">
+      <h2 id="reportTitle">🚩 Report</h2>
+      <p id="reportAbout"></p>
+      <div class="radios">
+        <label><input type="radio" name="reason" value="rude" checked> Rude, mean or bullying</label>
+        <label><input type="radio" name="reason" value="personal-info"> Asked for personal info or to use another app</label>
+        <label><input type="radio" name="reason" value="meet"> Wanted to meet up</label>
+        <label><input type="radio" name="reason" value="money"> Wanted money</label>
+        <label><input type="radio" name="reason" value="fake"> Fake or wrong card / photo</label>
+        <label><input type="radio" name="reason" value="other"> Something else</label>
+      </div>
+      <label class="check"><input type="checkbox" name="alsoBlock" checked> Also block this trader</label>
+      <p class="hint">💛 If something made you feel worried or uncomfortable, please tell a parent or trusted adult right now. You did the right thing.</p>
+      <div class="dlg-actions">
+        <button class="btn" value="cancel" type="submit" formnovalidate>Cancel</button>
+        <button class="btn btn-red" value="send" type="submit" id="reportSend">Send report</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>

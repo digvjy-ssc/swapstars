@@ -1,0 +1,137 @@
+rules_version = '2';
+
+// SwapStars FC — Cloud Firestore security rules.
+// Paste this whole file into Firebase Console → Firestore Database → Rules → Publish.
+// These rules are the real security: the website's own checks can be bypassed,
+// these cannot.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+
+    // Text that is safe to store: right type, short, and no phone numbers,
+    // emails/@handles, links, other apps, or HTML brackets.
+    function safeText(t, maxLen) {
+      return t is string
+        && t.size() <= maxLen
+        && !t.matches('(?s).*([0-9][ .()-]*){7,}.*')
+        && !t.matches('(?s).*[@<>{}].*')
+        && !t.lower().matches('(?s).*(https?:|www[.]|[.]com|[.]in/|whatsapp|wa[.]me|instagram|insta |snapchat|telegram|discord|tiktok).*');
+    }
+    function nonEmpty(t, maxLen) { return safeText(t, maxLen) && t.size() > 0; }
+    function nick(t) { return t is string && t.matches('[A-Za-z]{3,20}[0-9]{2}'); }
+    function avatar(t) { return t is string && t.size() <= 8; }
+
+    // ---------------------------------------------------------------- listings
+    match /listings/{id} {
+      allow read: if true;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['player','club','type','number','condition','wants','image','ownerUid','ownerName','ownerAvatar','status','createdAt'])
+        && request.resource.data.ownerUid == me()
+        && nick(request.resource.data.ownerName)
+        && avatar(request.resource.data.ownerAvatar)
+        && nonEmpty(request.resource.data.player, 30)
+        && nonEmpty(request.resource.data.club, 30)
+        && request.resource.data.type in ['base','star','motm','limited','100club','hof','blackedge','infinite']
+        && request.resource.data.number is string && request.resource.data.number.matches('[A-Za-z0-9]{0,6}')
+        && request.resource.data.condition in ['Mint','Good','Okay']
+        && safeText(request.resource.data.wants, 80)
+        && request.resource.data.image is string
+        && request.resource.data.image.size() < 300000
+        && (request.resource.data.image == '' || request.resource.data.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'))
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time;
+
+      // Owners may only flip open <-> traded.
+      allow update: if signedIn()
+        && resource.data.ownerUid == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['open','traded'];
+
+      allow delete: if signedIn() && resource.data.ownerUid == me();
+    }
+
+    // ----------------------------------------------------------- conversations
+    // One chat per pair of traders. ID = the two user IDs sorted and joined by "_".
+    match /conversations/{cid} {
+      function members() { return resource.data.members; }
+      // names/avatars must hold exactly the two members, with word-list nicknames.
+      function validPeople(d) {
+        return d.names is map && d.avatars is map
+          && d.names.keys().hasOnly(d.members) && d.names.size() == 2
+          && d.avatars.keys().hasOnly(d.members) && d.avatars.size() == 2
+          && nick(d.names[d.members[0]]) && nick(d.names[d.members[1]])
+          && avatar(d.avatars[d.members[0]]) && avatar(d.avatars[d.members[1]]);
+      }
+
+      // resource == null lets a trader check whether a chat exists before creating it.
+      allow read: if signedIn() && (resource == null || me() in members());
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['members','names','avatars','listingTitle','lastText','lastFrom','updatedAt'])
+        && request.resource.data.members is list
+        && request.resource.data.members.size() == 2
+        && me() in request.resource.data.members
+        && request.resource.data.members[0] < request.resource.data.members[1]
+        && cid == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && validPeople(request.resource.data)
+        && safeText(request.resource.data.listingTitle, 80)
+        && request.resource.data.lastText == ''
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if signedIn()
+        && me() in members()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['names','avatars','listingTitle','lastText','lastFrom','updatedAt'])
+        && validPeople(request.resource.data)
+        && safeText(request.resource.data.listingTitle, 80)
+        && safeText(request.resource.data.lastText, 200)
+        && (request.resource.data.lastFrom == resource.data.lastFrom || request.resource.data.lastFrom == me());
+
+      allow delete: if false;
+
+      match /messages/{mid} {
+        function isMember() {
+          return me() in get(/databases/$(database)/documents/conversations/$(cid)).data.members;
+        }
+        allow read: if signedIn() && isMember();
+        allow create: if signedIn() && isMember()
+          && request.resource.data.keys().hasOnly(['from','text','createdAt'])
+          && request.resource.data.from == me()
+          && nonEmpty(request.resource.data.text, 200)
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    // ------------------------------------------------------------------ reports
+    // Write-only for users. Read them yourself in the Firebase Console.
+    match /reports/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['targetUid','kind','refId','reason','by','createdAt'])
+        && request.resource.data.by == me()
+        && request.resource.data.targetUid is string && request.resource.data.targetUid.size() < 130
+        && request.resource.data.kind in ['listing','chat']
+        && request.resource.data.refId is string && request.resource.data.refId.size() <= 120
+        && request.resource.data.reason in ['rude','personal-info','meet','money','fake','other']
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+
+    // ------------------------------------------------------------ visit counter
+    match /stats/site {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['views']) && request.resource.data.views == 1;
+      allow update: if signedIn()
+        && request.resource.data.keys().hasOnly(['views'])
+        && request.resource.data.views == resource.data.views + 1;
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
