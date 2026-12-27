@@ -22,16 +22,33 @@ const DEMO_TRADERS = [
   { uid: 'demo-1', name: 'TurboStriker27', avatar: '🦁' },
   { uid: 'demo-2', name: 'CosmicKeeper08', avatar: '🚀' },
   { uid: 'demo-3', name: 'LuckyNutmeg44', avatar: '🦊' },
+  { uid: 'demo-4', name: 'GoldenRabona19', avatar: '🐯' },
+  { uid: 'demo-5', name: 'ElectricVolley63', avatar: '⚡' },
 ];
+// Bump this when the demo cards change, so returning visitors see the new set.
+const SEED_VERSION = 2;
+// Hall of Fame names are legends Topps announced for its 2025/26 Hall of Fame cards.
+// Base/Star cards use well-known players with their 2025/26 clubs. The rarest frames
+// (100 Club, Black Edge, Infinite) keep made-up names, because we couldn't confirm
+// exactly which players appear on those cards.
 function seed() {
   const now = Date.now();
   const s = [
-    ['demo-1', 'Golden Number Nine', 'Demo United', 'hof', '450', 'Mint', 'Any Infinite card'],
+    ['demo-4', 'Steven Gerrard', 'Liverpool', 'hof', '', 'Mint', 'Any Infinite card'],
+    ['demo-1', 'Didier Drogba', 'Chelsea', 'hof', '', 'Good', 'Black Edge + a Star Player'],
+    ['demo-5', 'Ronaldinho', 'FC Barcelona', 'hof', '', 'Mint', 'Another Hall of Fame'],
+    ['demo-2', 'Gareth Bale', 'Real Madrid', 'hof', '', 'Good', '2 Limited Editions'],
+    ['demo-3', 'Bastian Schweinsteiger', 'Bayern Munich', 'hof', '', 'Okay', 'Any 100 Club'],
+    ['demo-4', 'Wesley Sneijder', 'Inter', 'hof', '', 'Good', 'Man of the Match cards'],
+    ['demo-5', 'Neymar Jr', 'FC Barcelona', 'hof', '', 'Mint', 'Infinite or Black Edge'],
+    ['demo-1', 'Erling Haaland', 'Manchester City', 'star', '', 'Mint', 'Any Hall of Fame'],
+    ['demo-2', 'Mohamed Salah', 'Liverpool', 'star', '', 'Good', 'Star Players'],
+    ['demo-3', 'Bukayo Saka', 'Arsenal', 'base', '', 'Mint', 'Chelsea players'],
+    ['demo-4', 'Cole Palmer', 'Chelsea', 'base', '', 'Good', 'Arsenal players'],
+    ['demo-5', 'Declan Rice', 'Arsenal', 'base', '', 'Okay', 'Any Limited Edition'],
     ['demo-2', 'Wall Keeper', 'Sample City', 'blackedge', '212', 'Good', '2 Limited Editions'],
     ['demo-3', 'Speedy Winger', 'Practice Rovers', 'infinite', '1', 'Mint', 'Hall of Fame + Black Edge'],
     ['demo-1', 'Captain Classic', 'Example Athletic', '100club', '100', 'Mint', 'Infinite or 100 Club'],
-    ['demo-2', 'Young Talent', 'Test Town FC', 'limited', '88', 'Okay', 'Any Man of the Match'],
-    ['demo-3', 'Midfield Maestro', 'Demo United', 'motm', '133', 'Good', 'Star Players'],
   ];
   return s.map(([uid, player, club, type, number, condition, wants], i) => {
     const t = DEMO_TRADERS.find((d) => d.uid === uid);
@@ -52,7 +69,12 @@ export class LocalStore {
     let uid = LS.get('ss_uid');
     if (!uid) { uid = `me-${rid()}`; LS.set('ss_uid', uid); }
     this.uid = uid;
-    if (!LS.get('ss_listings')) LS.set('ss_listings', seed());
+    if (LS.get('ss_seedv') !== SEED_VERSION) {
+      // Replace old demo cards but keep the visitor's own cards.
+      const own = LS.get('ss_listings', []).filter((l) => !String(l.ownerUid).startsWith('demo-'));
+      LS.set('ss_listings', [...seed(), ...own]);
+      LS.set('ss_seedv', SEED_VERSION);
+    }
     // Keep tabs in sync.
     window.addEventListener('storage', (e) => {
       if (e.key === 'ss_listings') this.em.emit('listings');
